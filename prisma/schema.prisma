@@ -1,0 +1,134 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  ADMIN
+  USER
+}
+
+enum PaymentStatus {
+  PAID
+  PENDING
+}
+
+model User {
+  id        String   @id @default(uuid())
+  email     String   @unique
+  password  String
+  name      String
+  role      Role     @default(USER)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Product {
+  id             String         @id @default(uuid())
+  name           String
+  description    String
+  sku            String         @unique
+  category       String
+  purchasePrice  Float
+  salePrice      Float
+  stock          Int            @default(0)
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+  purchaseItems  PurchaseItem[]
+  saleItems      SaleItem[]
+}
+
+model Client {
+  id        String    @id @default(uuid())
+  name      String
+  email     String    @unique
+  phone     String
+  address   String
+  document  String
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  sales     Sale[]
+  invoices  Invoice[]
+}
+
+model Supplier {
+  id        String     @id @default(uuid())
+  name      String
+  document  String
+  email     String
+  phone     String
+  address   String
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+  purchases Purchase[]
+}
+
+model Purchase {
+  id            String         @id @default(uuid())
+  date          DateTime       @default(now())
+  total         Float
+  paymentStatus PaymentStatus  @default(PENDING)
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  supplierId    String
+  supplier      Supplier       @relation(fields: [supplierId], references: [id], onDelete: Cascade)
+  items         PurchaseItem[]
+}
+
+model PurchaseItem {
+  id         String   @id @default(uuid())
+  quantity   Int
+  unitPrice  Float
+  subtotal   Float
+  purchaseId String
+  purchase   Purchase @relation(fields: [purchaseId], references: [id], onDelete: Cascade)
+  productId  String
+  product    Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+}
+
+model Sale {
+  id            String         @id @default(uuid())
+  date          DateTime      @default(now())
+  subtotal      Float
+  tax           Float
+  total         Float
+  paymentStatus PaymentStatus  @default(PENDING)
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+  clientId      String
+  client        Client        @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  items         SaleItem[]
+  invoice       Invoice?
+}
+
+model SaleItem {
+  id         String  @id @default(uuid())
+  quantity   Int
+  unitPrice  Float
+  subtotal   Float
+  saleId     String
+  sale       Sale    @relation(fields: [saleId], references: [id], onDelete: Cascade)
+  productId  String
+  product    Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+}
+
+model Invoice {
+  id             String        @id @default(uuid())
+  invoiceNumber  String        @unique
+  date           DateTime      @default(now())
+  subtotal       Float
+  tax            Float
+  total          Float
+  status         PaymentStatus @default(PENDING)
+  clientDocument String
+  clientAddress  String
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+  saleId         String       @unique
+  sale           Sale          @relation(fields: [saleId], references: [id], onDelete: Cascade)
+  clientId       String
+  client         Client        @relation(fields: [clientId], references: [id], onDelete: Cascade)
+}
